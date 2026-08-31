@@ -257,9 +257,10 @@ CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data
 
 CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume -1 --data_train LIDC_VR_Data --data_test LIDC_VR_Data --loss 1*CharbonnierLoss+1*YGradientLoss+2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 500 --batch_size 48 --patch_size 160 --print_every 10 --argument_scale 4 --rgb_range 1 --scale 4  --resload_path [SPAN-EX2-Finetune]-[LIDC_VR_Data]-[2026-08-17-17-48]
 
-
+## ALL PRETRAIN TRAIN 
 CUDA_VISIBLE_DEVICES=0 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL --data_test LIDC_VR_Data_ALL --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 500 --batch_size 64 --patch_size 128 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX2-Finetune]-[LIDC_VR_Data]-[2026-08-17-17-48] --ressave_path SPAN-EX3-Finetune
 
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL --data_test LIDC_VR_Data_ALL --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 500 --batch_size 64 --patch_size 128 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX3-Finetune  --test_only
 
 
 ### VRSR GAN  
@@ -294,22 +295,61 @@ CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
 
 
 
+##ALL DATA GAN  
+
+
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
+  --model span_rgb --model2 discriminator_rgb \
+  --resume 0   \
+  --data_train LIDC_VR_Data+VIW_VR_Data_ALL  --data_test LIDC_VR_Data+VIW_VR_Data_ALL \
+  --loss '1*CharbonnierLoss+0.2*YGradientLoss+0.2*YWaveletHighFrequencyLoss' \
+  --loss2 '1*CE' \
+  --lr 1e-5 --lr2 1e-4 --gan_weight 0.001 \
+  --ema --ema_decay 0.999 \
+  --epochs 200 --batch_size 30 --patch_size 128 \
+  --print_every 50 --argument_scale 4 --rgb_range 1 --scale 4 \
+  --pre_train '[SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23]' \
+  --pre_train2 . \
+  --ressave_path SPAN-GAN-EX2
 
 
 
 
 
 
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
+  --model span_rgb --model2 discriminator_rgb \
+  --resume -1  \
+  --data_train LIDC_VR_Data+VIW_VR_Data_ALL  --data_test LIDC_VR_Data+VIW_VR_Data_ALL \
+  --loss '1*CharbonnierLoss+0.2*YGradientLoss+0.2*YWaveletHighFrequencyLoss' \
+  --loss2 '1*CE' \
+  --lr 1e-5 --lr2 1e-4 --gan_weight 0.001 \
+  --ema --ema_decay 0.999 \
+  --epochs 200 --batch_size 30 --patch_size 128 \
+  --print_every 50 --argument_scale 4 --rgb_range 1 --scale 4 \
+  --pre_train2 . \
+  --resload_path [SPAN-GAN-EX2]-[LIDC_VR_Data]-[2026-08-27-13-48]
 
 
 
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
+  --model span_rgb --model2 discriminator_rgb \
+  --resume 0  \
+  --data_train LIDC_VR_Data+VIW_VR_Data_ALL  --data_test LIDC_VR_Data+VIW_VR_Data_ALL \
+  --loss '1*CharbonnierLoss+0.2*YGradientLoss+0.2*YWaveletHighFrequencyLoss' \
+  --loss2 '1*CE' \
+  --lr 1e-5 --lr2 1e-4 --gan_weight 0.001 \
+  --ema --ema_decay 0.999 \
+  --epochs 200 --batch_size 30 --patch_size 128 \
+  --print_every 50 --argument_scale 4 --rgb_range 1 --scale 4 \
+  --pre_train2 . \
+  --pre_train [SPAN-GAN-EX2]-[LIDC_VR_Data]-[2026-08-27-13-48]
+  --test_only 
+
+# GAN2效果还不如正常全监督的 FInetune3   实验下全部的虚拟数据加VIW通过全监督看看  
 
 
-
-
-
-
-
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL+VIW_VR_Data_ALL --data_test LIDC_VR_Data_ALL+VIW_VR_Data_ALL --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 100 --n_GPUs 2 --batch_size 64 --patch_size 192 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX4-Finetune  
 
 
 
