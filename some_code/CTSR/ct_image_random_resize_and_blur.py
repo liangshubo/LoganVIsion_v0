@@ -242,13 +242,29 @@ def pad_to_divisible(
 # 8. 判断是否为图像文件
 # =========================================================
 def is_image_file(filename: str) -> bool:
-    valid_exts = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+    valid_exts = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff",".ppm"}
     ext = os.path.splitext(filename)[1].lower()
     return ext in valid_exts
 
 
 # =========================================================
-# 9. 单张图像处理：固定退化 / 随机退化共用
+# 9. 工具函数：校验输出通道数
+# =========================================================
+def validate_output_channels(output_channels: int, path: str) -> int:
+    """校验输出图像的通道数；当前只支持灰度（1）和 BGR（三通道）。"""
+    output_channels = int(output_channels)
+    if output_channels not in (1, 3):
+        raise ValueError("output_channels 只能是 1（灰度）或 3（三通道 BGR）。")
+
+    # OpenCV 的 PPM 编码器只接受三通道 BGR 图像。
+    if os.path.splitext(path)[1].lower() == ".ppm" and output_channels != 3:
+        raise ValueError("PPM 格式仅支持 output_channels=3；请改用 PNG/TIFF 保存灰度图。")
+
+    return output_channels
+
+
+# =========================================================
+# 10. 单张图像处理：固定退化 / 随机退化共用
 # =========================================================
 def data_resize(
         path: str,
@@ -260,6 +276,7 @@ def data_resize(
         cv2interpolation: int = cv2.INTER_CUBIC,
         random_cfg: Optional[RandomDegradationConfig] = None,
         rng: Optional[np.random.Generator] = None,
+        output_channels: int = 1,
         verbose: bool = True
 ) -> bool:
     """
@@ -286,6 +303,10 @@ def data_resize(
         random_cfg.enabled=True 时，会随机采样 blur kernel、sigma 和 interpolation。
     rng:
         随机数生成器。
+    output_channels:
+        保存图像的通道数：1 为灰度图，3 为三通道 BGR 图。
+        此选项也决定读取和退化处理所使用的通道数。
+        PPM 格式只能使用 3。
     verbose:
         是否打印日志。
     返回
@@ -296,7 +317,14 @@ def data_resize(
     if rng is None:
         rng = np.random.default_rng()
 
-    image = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    output_channels = validate_output_channels(output_channels, path)
+    is_ppm = os.path.splitext(path)[1].lower() == ".ppm"
+    read_mode = (
+        cv2.IMREAD_GRAYSCALE
+        if output_channels == 1
+        else cv2.IMREAD_COLOR
+    )
+    image = cv2.imread(path, read_mode)
 
     if image is None:
         print(f"[ERROR] 读取失败：{path}")
@@ -315,10 +343,12 @@ def data_resize(
             )
 
         if overwrite_hr:
+            # PNG compression options are not valid PPM encoder options.
+            write_params = [] if is_ppm else [cv2.IMWRITE_PNG_COMPRESSION, 0]
             cv2.imwrite(
                 path,
                 image,
-                [cv2.IMWRITE_PNG_COMPRESSION, 0]
+                write_params
             )
             if verbose:
                 print(f"[OVERWRITE HR] {path}")
@@ -357,10 +387,12 @@ def data_resize(
 
     name = os.path.basename(path)
     out_path = os.path.join(savepath, name)
+    # PPM needs BGR input and does not support PNG compression parameters.
+    write_params = [] if is_ppm else [cv2.IMWRITE_PNG_COMPRESSION, 0]
     ok = cv2.imwrite(
         out_path,
         lr,
-        [cv2.IMWRITE_PNG_COMPRESSION, 0]
+        write_params
     )
     if not ok:
         print(f"[ERROR] 保存失败：{out_path}")
@@ -379,7 +411,7 @@ def data_resize(
 
 
 # =========================================================
-# 10. 普通 batch 处理版本
+# 11. 普通 batch 处理版本
 # =========================================================
 def batch_process(
         folder: str,
@@ -390,11 +422,14 @@ def batch_process(
         overwrite_hr: bool = True,
         cv2interpolation: int = cv2.INTER_CUBIC,
         random_cfg: Optional[RandomDegradationConfig] = None,
+        output_channels: int = 1,
         verbose: bool = True
 ) -> None:
     """
     普通单线程 batch 处理版本。
     适合调试，日志清晰。
+
+    output_channels=1 保存灰度图；output_channels=3 保存三通道 BGR 图。
     """
     os.makedirs(savepath, exist_ok=True)
 
@@ -430,6 +465,7 @@ def batch_process(
             cv2interpolation=cv2interpolation,
             random_cfg=random_cfg,
             rng=rng,
+            output_channels=output_channels,
             verbose=verbose
         )
 
@@ -442,7 +478,7 @@ def batch_process(
 
 
 # =========================================================
-# 11. 多线程加速 batch 版本
+# 12. 多线程加速 batch 版本
 # =========================================================
 def batch_process_fast(
         folder: str,
@@ -453,6 +489,7 @@ def batch_process_fast(
         overwrite_hr: bool = True,
         cv2interpolation: int = cv2.INTER_CUBIC,
         random_cfg: Optional[RandomDegradationConfig] = None,
+        output_channels: int = 1,
         num_workers: int = 8,
         verbose: bool = False
 ) -> None:
@@ -508,6 +545,7 @@ def batch_process_fast(
             cv2interpolation=cv2interpolation,
             random_cfg=random_cfg,
             rng=local_rng,
+            output_channels=output_channels,
             verbose=verbose
         )
 
@@ -540,14 +578,16 @@ def batch_process_fast(
 
 
 # =========================================================
-# 12. main
+# 13. main
 # =========================================================
 if __name__ == "__main__":
 
-    folder = r"/home/liangshubo/Project/CTSR/dataset/rawdata/DeepLesion/test/HR_all"
-    save_path = r"/home/liangshubo/Project/CTSR/dataset/rawdata/DeepLesion/test/HR_k1s0_areadown_x4"
+    folder = r"/media/liangshubo/data/liangshubo/project/VRSR/dataset/rawdata/LIDC_VR_Data/train/HR"
+    save_path = r"/media/liangshubo/data/liangshubo/project/VRSR/dataset/rawdata/LIDC_VR_Data/train/LR_Down4x"
 
     scale = 0.25  # DOWN 4× SR
+    # OUTPUT LR高 = INPUT HR高 × scale
+    # OUTPUT LR宽 = INPUT  HR宽 × scale
 
     # =====================================================
     # 固定退化参数
@@ -557,14 +597,17 @@ if __name__ == "__main__":
     fixed_blur_sigma = 0
     fixed_interpolation = cv2.INTER_AREA
 
+    # 1：保存单通道灰度图；3：保存三通道 BGR 图。
+    output_channels = 3
+
     # =====================================================
     # 随机退化配置
     # enabled=True 开启随机退化
     # enabled=False 则退回到固定退化
     # =====================================================
     random_cfg = RandomDegradationConfig(
-        enabled=False,
-        blur_prob=0.9,
+        enabled=True,
+        blur_prob=0.5,
         blur_kernel_choices=(3, 5, 7),
         blur_sigma_range=(0.8, 1.4),
         interpolation_choices=(
@@ -578,22 +621,7 @@ if __name__ == "__main__":
     # =====================================================
     # 版本 1：普通版，适合调试
     # =====================================================
-    batch_process(
-        folder=folder,
-        savepath=save_path,
-        scale=scale,
-        blur_kernel=fixed_blur_kernel,
-        blur_sigma=fixed_blur_sigma,
-        overwrite_hr=True,
-        cv2interpolation=fixed_interpolation,
-        random_cfg=random_cfg,
-        verbose=True
-    )
-
-    # =====================================================
-    # 版本 2：多线程加速版，适合大量图像
-    # =====================================================
-    # batch_process_fast(
+    # batch_process(
     #     folder=folder,
     #     savepath=save_path,
     #     scale=scale,
@@ -602,6 +630,23 @@ if __name__ == "__main__":
     #     overwrite_hr=True,
     #     cv2interpolation=fixed_interpolation,
     #     random_cfg=random_cfg,
-    #     num_workers=8,
-    #     verbose=False
+    #     output_channels=output_channels,
+    #     verbose=True
     # )
+
+    # =====================================================
+    # 版本 2：多线程加速版，适合大量图像
+    # =====================================================
+    batch_process_fast(
+        folder=folder,
+        savepath=save_path,
+        scale=scale,
+        blur_kernel=fixed_blur_kernel,
+        blur_sigma=fixed_blur_sigma,
+        overwrite_hr=True,
+        cv2interpolation=fixed_interpolation,
+        random_cfg=random_cfg,
+        output_channels=output_channels,
+        num_workers=4,
+        verbose=False
+    )

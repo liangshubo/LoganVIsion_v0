@@ -346,10 +346,10 @@ CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
   --pre_train [SPAN-GAN-EX2]-[LIDC_VR_Data]-[2026-08-27-13-48]
   --test_only 
 
-# GAN2效果还不如正常全监督的 FInetune3   实验下全部的虚拟数据加VIW通过全监督看看  
+# GAN2效果还不如正常全监督的 FInetune3   实验下全部的虚拟数据加VIW通过全监督看看    VIW数据会有细微差别的 所以我们采用降采样 
 
 
-CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL+VIW_VR_Data_ALL --data_test LIDC_VR_Data_ALL+VIW_VR_Data_ALL --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 100 --n_GPUs 2 --batch_size 64 --patch_size 192 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX4-Finetune  
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL+VIW_VR_Data_Down4x --data_test LIDC_VR_Data_ALL+VIW_VR_Data_Down4x --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 100  --batch_size 64 --patch_size 130 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX4-Finetune  
 
 
 

@@ -15,6 +15,22 @@ from typing import Any
 
 # 用于 超分辨率的 数据集加载  读取函数
 
+# .png：OpenCV
+# 使用
+# cv2.IMREAD_COLOR，无论原来是灰度还是彩色，都会读取成三通道
+# BGR。
+# •
+# .npy：
+# ◦
+# 原本是[H, W, 3]：不改变。
+# ◦
+# 原本是[H, W]
+# 或[H, W, 1]：会转为[H, W, 3]
+
+
+##
+
+
 class Cv2SRDataset(BaseDataset):
     def __init__(self, args: Any, train_dataset_name: str | None = None) -> None:
         super(Cv2SRDataset, self).__init__(args, train_dataset_name)
@@ -53,16 +69,40 @@ class Cv2SRDataset(BaseDataset):
         return img
 
     def read_file(self, image: str, gt: str) -> tuple[np.ndarray, np.ndarray]:
-        """Read both images as BGR arrays with shape ``[H, W, 3]``."""
-        image_array: np.ndarray | None = cv2.imread(image, cv2.IMREAD_COLOR)
-        gt_array: np.ndarray | None = cv2.imread(gt, cv2.IMREAD_COLOR)
-
-        if image_array is None:
-            raise FileNotFoundError(f"Unable to read input image: {image}")
-        if gt_array is None:
-            raise FileNotFoundError(f"Unable to read ground-truth image: {gt}")
-
+        """Read image/NPY pairs as BGR arrays with shape ``[H, W, 3]``."""
+        image_array = self._read_bgr_array(image)
+        gt_array = self._read_bgr_array(gt)
         return image_array, gt_array
+
+    @staticmethod
+
+    def _read_bgr_array(path: str) -> np.ndarray:
+
+
+        """Read an image or ``.npy`` file and return a BGR HWC array.
+
+        The paired-patch generator saves NPY arrays in HWC (or HW for gray)
+        layout. Gray arrays are expanded to BGR so this RGB dataset keeps one
+        consistent representation for crop/augmentation/tensor conversion.
+        """
+        if os.path.splitext(path)[1].lower() == ".npy":
+            array = np.load(path, allow_pickle=False)
+        else:
+            array = cv2.imread(path, cv2.IMREAD_COLOR)
+            if array is None:
+                raise FileNotFoundError(f"Unable to read image: {path}")
+
+        if array.ndim == 2:
+            array = cv2.cvtColor(array, cv2.COLOR_GRAY2BGR)
+        elif array.ndim == 3 and array.shape[2] == 1:
+            array = cv2.cvtColor(array, cv2.COLOR_GRAY2BGR)
+        elif array.ndim != 3 or array.shape[2] != 3:
+            raise ValueError(
+                f"Expected {path} to have shape [H, W], [H, W, 1], or "
+                f"[H, W, 3], but got {array.shape}."
+            )
+
+        return np.ascontiguousarray(array)
 
     def np2tensor(self, img: np.ndarray) -> torch.Tensor:
         """Convert a BGR HWC image to a normalized CHW tensor."""
