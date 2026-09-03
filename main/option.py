@@ -19,8 +19,10 @@ parser.add_argument('--project_path', type=str, default=project_path ,
 
 # Hardware specifications
 
-parser.add_argument('--n_threads', type=int, default=8,
+parser.add_argument('--n_threads', type=int, default=4,
                     help='number of threads for data loading')
+parser.add_argument('--prefetch_factor', type=int, default=2,
+                    help='batches prefetched by each DataLoader worker (only used when n_threads > 0)')
 parser.add_argument('--cpu', action='store_true',
                     help='use cpu only')
 parser.add_argument('--n_GPUs', type=int, default=1,
@@ -170,6 +172,9 @@ args = parser.parse_args()
 # 这里将输入的data_train 就是用+号连接的分来为列表的形式
 args.data_train = args.data_train.split('+')
 args.data_test = args.data_test.split('+')
+
+if args.prefetch_factor <= 0:
+    parser.error('--prefetch_factor must be a positive integer')
 
 if args.epochs == 0:
     args.epochs = 1e8

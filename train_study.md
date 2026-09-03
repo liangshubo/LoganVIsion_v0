@@ -346,16 +346,20 @@ CUDA_VISIBLE_DEVICES=1 python -m main.main_sr_gan \
   --pre_train [SPAN-GAN-EX2]-[LIDC_VR_Data]-[2026-08-27-13-48]
   --test_only 
 
-# GAN2效果还不如正常全监督的 FInetune3   实验下全部的虚拟数据加VIW通过全监督看看    VIW数据会有细微差别的 所以我们采用降采样 
+# GAN2效果还不如正常全监督的 FInetune3   实验下全部的虚拟数据加VIW通过全监督看看    VIW数据会有细微差别的 所以我们采用降采样  
 
 
-CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL+VIW_VR_Data_Down4x --data_test LIDC_VR_Data_ALL+VIW_VR_Data_Down4x --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 100  --batch_size 64 --patch_size 130 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX4-Finetune  
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL+VIW_VR_Data_Down4x --data_test LIDC_VR_Data_ALL+VIW_VR_Data --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 100  --batch_size 64 --patch_size 130 --print_every 100 --argument_scale 4 --rgb_range 1 --scale 4 --pre_train [SPAN-EX3-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-21-17-23] --ressave_path SPAN-EX4-Finetune  
 
 
+# 太慢了 改成 LDIC LR + VIW Down4x Patch 的 离线的 减少 内存和磁盘访问的   
 
+## 训练 
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume 0 --data_train LIDC_VR_Data_ALL_Patch256+VIW_VR_Data_Down4x_Patch256 --data_test LIDC_VR_Data_ALL_Patch256+VIW_VR_Data_Down4x_Patch256 --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 200  --batch_size 64 --patch_size 130 --print_every 100 --argument_scale 2 --rgb_range 1 --scale 4 --pre_train [SPAN-EX4-Finetune]-[LIDC_VR_Data_ALL]-[2026-08-31-15-56] --ressave_path SPAN-EX5-Finetune  
 
+##  测试
 
-
+CUDA_VISIBLE_DEVICES=1 python -m main.main_sr --model span_rgb --resume -3 --data_train LIDC_VR_Data_ALL_Patch256+VIW_VR_Data_Down4x_Patch256 --data_test LIDC_VR_Data_ALL+VIW_VR_Data --loss 1*CharbonnierLoss+0.5*YGradientLoss+0.2*YWaveletHighFrequencyLoss --lr 1e-4 --epochs 200  --batch_size 64 --patch_size 130 --print_every 100 --argument_scale 2 --rgb_range 1 --scale 4 --pre_train [SPAN-EX5-Finetune]-[LVDAP+VVDDP]-[2026-09-01-17-29] --test_only   
 
 
 

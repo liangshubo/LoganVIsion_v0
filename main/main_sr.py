@@ -23,7 +23,7 @@ def main() -> None:
     global model
 
     torch.manual_seed(args.seed)
-
+    torch.backends.cudnn.benchmark = True
     checkpoint: Any = ckp.checkpoint_1model_1loss(args)
 
     if checkpoint.ok:

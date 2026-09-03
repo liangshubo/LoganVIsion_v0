@@ -468,9 +468,10 @@ class Data:
                 "num_workers": args.n_threads,
             }
 
-            # num_workers=0 时，PyTorch 不允许设置 prefetch_factor
+            # num_workers=0 时，PyTorch 不允许设置 prefetch_factor 或 persistent_workers。
             if args.n_threads > 0:
-                loader_kwargs["prefetch_factor"] = 8
+                loader_kwargs["prefetch_factor"] = args.prefetch_factor
+                loader_kwargs["persistent_workers"] = True
 
             self.loader_train = dataloader.DataLoader(
                 **loader_kwargs

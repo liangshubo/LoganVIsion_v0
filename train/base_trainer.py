@@ -325,7 +325,7 @@ class BaseTrainer():
         device: torch.device = torch.device('cpu' if self.args.cpu else 'cuda')
 
         def _prepare(tensor: torch.Tensor) -> torch.Tensor:
-            return tensor.to(device)
+            return tensor.to(device, non_blocking=not self.args.cpu)
 
         return [_prepare(a) for a in args]
 

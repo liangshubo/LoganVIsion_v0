@@ -14,6 +14,41 @@ import matplotlib.pyplot as plt
 from typing import Any
 
 
+def training_dataset_alias(dataset_names: list[str]) -> str:
+    """Return the compact dataset label used only in experiment directory names.
+
+    A single dataset keeps its full name.  For a mixed training set, each
+    underscore-separated name is represented by the first character of up to
+    five components.  Names without underscores use their first five
+    characters.  Any repeated base alias is suffixed with the final two
+    characters of its original dataset name.
+    """
+    if not dataset_names:
+        raise ValueError("data_train 不能为空。")
+    if len(dataset_names) == 1:
+        return dataset_names[0]
+
+    base_aliases: list[str] = []
+    for name in dataset_names:
+        if "_" in name:
+            components = [component for component in name.split("_") if component]
+            alias = "".join(component[0] for component in components[:5])
+        else:
+            alias = name[:5]
+        base_aliases.append(alias)
+
+    alias_counts: dict[str, int] = {}
+    for alias in base_aliases:
+        alias_counts[alias] = alias_counts.get(alias, 0) + 1
+
+    aliases = [
+        alias if alias_counts[alias] == 1 else alias + name[-2:]
+        for name, alias in zip(dataset_names, base_aliases)
+    ]
+
+    return "+".join(aliases)
+
+
 class Basecheckpoint():
     def __init__(self, args: Any) -> None:
         self.args: Any = args
@@ -41,12 +76,13 @@ class Basecheckpoint():
         self.n_processes: int = 8
 
     def get_save_dir(self, args: Any, now: str) -> None:
+        data_label = training_dataset_alias(args.data_train)
         if args.resume == -2:
             if args.ressave_path != '':
-                save_dir: str = "[" + args.ressave_path + "]-[" + args.data_train[0] + "]" + "-[" + now + "]"
+                save_dir: str = "[" + args.ressave_path + "]-[" + data_label + "]" + "-[" + now + "]"
                 self.dir: str = os.path.join(args.project_path, 'experiment', save_dir)
             else:
-                save_dir: str = "[" + args.model + "]-[" + args.data_train[0] + "]" + "-[" + now + "]"
+                save_dir: str = "[" + args.model + "]-[" + data_label + "]" + "-[" + now + "]"
                 self.dir: str = os.path.join(args.project_path, 'experiment', save_dir)
 
         elif args.resume == -1:
@@ -74,9 +110,9 @@ class Basecheckpoint():
                 self.dir: str = os.path.join('..', 'experiment', args.pre_train, 'Evluation')
             else:
                 if args.ressave_path != '':
-                    save_dir: str = "[" + args.ressave_path + "]-[" + args.data_train[0] + "]-[" + now + "]"
+                    save_dir: str = "[" + args.ressave_path + "]-[" + data_label + "]-[" + now + "]"
                 else:
-                    save_dir: str = "[" + args.model + "]-[" + args.data_train[0] + "]-[" + now + "]"
+                    save_dir: str = "[" + args.model + "]-[" + data_label + "]-[" + now + "]"
                 self.dir: str = os.path.join('..', 'experiment', save_dir)
 
         else:
